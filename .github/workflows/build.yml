@@ -1,7 +1,7 @@
 name: Build V2wexo
 on: workflow_dispatch
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -91,7 +91,12 @@ jobs:
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod +x gradlew
         ./gradlew assembleFdroidDebug -PNDK_VERSION="$NDK_VERSION"
-    - uses: actions/upload-artifact@v7
-      with:
-        name: V2wexo-apk
-        path: V2rayNG/app/build/outputs/apk/**/*.apk
+    - name: Release APK
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        find . -name '*.apk'
+        APK=$(find . -name '*.apk' | grep -E 'arm64' | head -1)
+        [ -n "$APK" ] || APK=$(find . -name '*.apk' | head -1)
+        cp "$APK" V2WEXO.apk
+        gh release create "build-${{ github.run_number }}" V2WEXO.apk --repo "${{ github.repository }}" --title V2WEXO --notes "Based on v2rayNG (GPL-3.0); changes in rebrand.py"
