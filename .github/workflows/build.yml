@@ -10,13 +10,13 @@ jobs:
     steps:
     - uses: actions/checkout@v7
       with:
-        path: me
-    - uses: actions/checkout@v7
-      with:
         repository: 2dust/v2rayNG
         ref: c149b06cdcc7b548e83e2146be3cf268db8442b0
         submodules: recursive
         fetch-depth: 0
+    - uses: actions/checkout@v7
+      with:
+        path: me
     - name: Rebrand
       run: python3 me/rebrand.py
 
