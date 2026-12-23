@@ -160,3 +160,73 @@ s=s[:a]+'''                androidx.compose.foundation.layout.Column(
 '''+s[b:]
 ms.write_text(s)
 print('layout ok')
+
+# layout: subscription cards instead of the scrolling tabs, plus a bottom nav
+ms=M/'java/com/v2ray/ang/ui/mobile/main/component/MainScreen.kt'
+s=ms.read_text()
+s,n=re.subn(r'GroupTabBar\(\n\s+groups = groups,','WexoSubs(\n                                groups = groups,',s,count=1); assert n
+s,n=re.subn(r'selectedTabIndex = (pagerState[^\n]*),\n\s+mainViewModel = mainViewModel,\n\s+onTabClick',r'selected = \1,\n                                onPick',s,count=1); assert n
+a=s.index('                MainBottomBar(\n')
+end='.onSizeChanged { bottomBarHeightPx = it.height }\n                )\n'
+b=s.index(end,a)+len(end)
+s=s[:a]+'''                Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBarHeightPx = it.height }) {
+                    MainBottomBar(
+                        displayText = displayText,
+                        isRunning = isRunning,
+                        isDarkTheme = isDarkTheme,
+                        onAction = onAction,
+                        modifier = Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
+                            .clip(RoundedCornerShape(28.dp)).background(Color(0xFF0E1320))
+                    ) {
+                        WexoTab("\\u2302  Home") { onAction(MainAction.LocateSelectedServer) }
+                        WexoTab("\\u26A1  Ping All") { onAction(MainAction.TestRealAllServers) }
+                        WexoTab("\\u2699  Settings") { scope.launch { drawerState.open() } }
+                    }
+                }
+'''+s[b:]
+s+='''
+@Composable
+private fun RowScope.WexoTab(label: String, onClick: () -> Unit) {
+    Box(Modifier.weight(1f).height(56.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(label, color = Color(0xFF38D5FF))
+    }
+}
+
+@Composable
+private fun WexoSubs(groups: List<com.v2ray.ang.dto.GroupMapItem>, selected: Int, onPick: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).heightIn(max = 260.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        groups.forEachIndexed { i, g ->
+            if (open || i == selected) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF0E1320))
+                        .border(1.dp, if (i == selected) Color(0xFF38D5FF) else Color(0xFF1B2740), RoundedCornerShape(20.dp))
+                        .clickable { if (open) onPick(i); open = !open }
+                        .padding(18.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(g.remarks, color = Color(0xFFEDF3FF))
+                    Text(if (open) "\\u2713" else "\\u25BE", color = Color(0xFF38D5FF))
+                }
+            }
+        }
+    }
+}
+'''
+L='androidx.compose.'
+need=[L+x for x in '''foundation.background foundation.border foundation.clickable foundation.rememberScrollState foundation.verticalScroll
+foundation.layout.Arrangement foundation.layout.Box foundation.layout.Column foundation.layout.Row foundation.layout.RowScope
+foundation.layout.WindowInsets foundation.layout.consumeWindowInsets foundation.layout.fillMaxWidth foundation.layout.height
+foundation.layout.heightIn foundation.layout.navigationBars foundation.layout.navigationBarsPadding foundation.layout.padding
+foundation.shape.RoundedCornerShape material3.Text runtime.Composable runtime.getValue runtime.setValue runtime.mutableStateOf
+runtime.remember ui.Alignment ui.Modifier ui.draw.clip ui.graphics.Color ui.unit.dp'''.split()]
+add=''.join(f'import {x}\n' for x in need if f'import {x}\n' not in s)
+ms.write_text(s.replace('import ',add+'import ',1))
+print('layout ok')
