@@ -92,15 +92,6 @@ jobs:
         chmod +x gradlew
         set -o pipefail
         ./gradlew assembleFdroidDebug -PNDK_VERSION="$NDK_VERSION" 2>&1 | tee build.log || { grep -E '^e:|went wrong' -A2 build.log | head -8 | while read -r l; do echo "::error::$l"; done; exit 1; }
-    - name: Release APK
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        find . -name '*.apk'
-        APK=$(find . -name '*.apk' | grep -E 'arm64' | head -1)
-        [ -n "$APK" ] || APK=$(find . -name '*.apk' | head -1)
-        cp "$APK" V2WEXO.apk
-        gh release create "build-${{ github.run_number }}" V2WEXO.apk --repo "${{ github.repository }}" --title V2WEXO --notes "Based on v2rayNG (GPL-3.0); changes in rebrand.py"
     - name: Release
       env:
         GH_TOKEN: ${{ github.token }}
