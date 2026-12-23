@@ -67,3 +67,96 @@ b.write_text(s)
 <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M12,3L12,12M7,6.5A8,8 0,1 0,17 6.5"/>
 </vector>''')
 print('glow ok')
+
+# V2WEXO layout: subscription cards instead of the tab row, bottom navigation
+ui=M/'java/com/v2ray/ang/ui/mobile/main/component'
+(ui/'WexoUi.kt').write_text('''package com.v2ray.ang.ui.mobile.main.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.v2ray.ang.dto.GroupMapItem
+
+private val Card = Color(0xFF0E1320)
+private val Line = Color(0xFF1B2740)
+private val Blue = Color(0xFF38D5FF)
+
+@Composable
+fun WexoGroups(groups: List<GroupMapItem>, selected: Int, onSelect: (Int) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    LazyColumn(
+        Modifier.fillMaxWidth().heightIn(max = 260.dp).padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        itemsIndexed(groups) { i, g ->
+            if (open || i == selected) {
+                val shape = RoundedCornerShape(20.dp)
+                Row(
+                    Modifier.fillMaxWidth().clip(shape).background(Card)
+                        .border(1.dp, if (i == selected) Blue else Line, shape)
+                        .clickable { if (open) onSelect(i); open = !open }
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(g.remarks, Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (open) "▲" else "▼", color = Blue)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WexoNav(onHome: () -> Unit, onPing: () -> Unit, onMenu: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 6.dp)
+            .clip(shape).background(Card).border(1.dp, Line, shape),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        listOf("⌂  Home" to onHome, "⚡  Ping All" to onPing, "⚙  Settings" to onMenu).forEach { (label, action) ->
+            Text(label, Modifier.clickable { action() }.padding(16.dp), color = Blue, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+''')
+ms=ui/'MainScreen.kt'
+s=ms.read_text()
+a=s.index('                            GroupTabBar(\n'); b=s.index('                        HorizontalPager(\n'); 
+s=s[:a]+'''                            WexoGroups(groups, pagerState.currentPage.coerceIn(0, groups.lastIndex)) { target ->
+                                scope.launch { pagerState.scrollToPage(target) }
+                            }
+                        }
+
+'''+s[b:]
+a=s.index('                MainBottomBar(\n'); b=s.index('                )\n',s.index('.onSizeChanged { bottomBarHeightPx',a))+len('                )\n')
+s=s[:a]+'''                androidx.compose.foundation.layout.Column(
+                    Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBarHeightPx = it.height }
+                ) {
+                    MainBottomBar(
+                        displayText = displayText,
+                        isRunning = isRunning,
+                        isDarkTheme = isDarkTheme,
+                        onAction = onAction
+                    )
+                    WexoNav(
+                        onHome = { onAction(MainAction.LocateSelectedServer) },
+                        onPing = { onAction(MainAction.TestRealAllServers) },
+                        onMenu = { scope.launch { drawerState.open() } }
+                    )
+                }
+'''+s[b:]
+ms.write_text(s)
+print('layout ok')
