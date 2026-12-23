@@ -160,3 +160,11 @@ s=s[:a]+'''                androidx.compose.foundation.layout.Column(
 '''+s[b:]
 ms.write_text(s)
 print('layout ok')
+
+# app name, including the flavor-specific override
+for p in A.glob('src/*/res/values*/*.xml'):
+    t=p.read_text(); n=re.sub(r'(<string name="app_name"[^>]*>)[^<]*(</string>)',r'\g<1>V2WEXO\g<2>',t)
+    if n!=t: p.write_text(n); print('name',p)
+for p in [A/'build.gradle.kts']:
+    t=p.read_text(); n=re.sub(r'(resValue\([^)]*"app_name",\s*)"[^"]*"',r'\1"V2WEXO"',t)
+    if n!=t: p.write_text(n); print('name',p)
